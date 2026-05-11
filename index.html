@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lexington Trail Sandbox</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar" aria-label="Trail editing controls">
+        <header class="brand">
+          <p class="kicker">Lexington, Massachusetts</p>
+          <h1>Trail Sandbox</h1>
+          <p>
+            Build a custom walking-trail map around Lexington. Add only trail
+            lines and trail information.
+          </p>
+        </header>
+
+        <section class="editor-panel" aria-label="Add a trail">
+          <div class="panel-heading">
+            <h2>New Trail</h2>
+            <span id="draftCount">0 points</span>
+          </div>
+          <label class="field">
+            <span>Trail name</span>
+            <input id="trailName" type="text" placeholder="Example: Town center loop" />
+          </label>
+          <div class="field-grid">
+            <label class="field">
+              <span>Length</span>
+              <input id="trailMiles" type="number" min="0" step="0.1" placeholder="mi" />
+            </label>
+            <label class="field">
+              <span>Color</span>
+              <input id="trailColor" type="color" value="#28745b" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Notes</span>
+            <textarea id="trailNotes" rows="3" placeholder="Optional trail details"></textarea>
+          </label>
+          <div class="button-row">
+            <button id="saveTrail" class="primary-button" type="button">Save trail</button>
+            <button id="clearDraft" class="secondary-button" type="button">Clear draft</button>
+          </div>
+          <p class="hint">Click the Google map to add waypoints. The draft line follows Google walking routes where available.</p>
+          <p id="routingStatus" class="routing-status"></p>
+        </section>
+
+        <section class="toolbar" aria-label="Trail search">
+          <label class="field">
+            <span>Search saved trails</span>
+            <input id="searchInput" type="search" placeholder="Trail name or note" />
+          </label>
+        </section>
+
+        <section class="route-panel" aria-label="Saved trails">
+          <div class="panel-heading">
+            <h2>Saved Trails</h2>
+            <span id="routeCount">0 saved</span>
+          </div>
+          <div id="trailList" class="trail-list"></div>
+        </section>
+
+        <section class="details-panel" aria-live="polite">
+          <div class="panel-heading">
+            <h2 id="detailTitle">No trail selected</h2>
+            <span id="detailMiles"></span>
+          </div>
+          <p id="detailBody">Create or select a trail to see its details.</p>
+          <button id="deleteSelected" class="danger-button full" type="button" disabled>Delete selected trail</button>
+        </section>
+
+        <section class="data-panel" aria-label="Trail data tools">
+          <div class="button-row">
+            <button id="exportJson" class="secondary-button" type="button">Export JSON</button>
+            <button id="clearAll" class="danger-button" type="button">Clear all</button>
+          </div>
+          <label class="field">
+            <span>Import JSON</span>
+            <textarea id="importJson" rows="4" placeholder="Paste exported trail JSON"></textarea>
+          </label>
+          <button id="importTrails" class="secondary-button full" type="button">Import trails</button>
+        </section>
+      </aside>
+
+      <section class="map-stage" aria-label="Lexington Google map trail sandbox">
+        <div class="map-header">
+          <div>
+            <p class="kicker">Google Map</p>
+            <h2>Lexington Area</h2>
+          </div>
+          <div class="map-actions" aria-label="Map controls">
+            <button id="zoomOut" class="icon-button" type="button" aria-label="Zoom out">-</button>
+            <button id="resetMap" class="icon-button wide" type="button">Reset</button>
+            <button id="zoomIn" class="icon-button" type="button" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+
+        <div class="google-map-wrap">
+          <div id="googleMap" class="google-map" aria-label="Google map of Lexington"></div>
+          <div id="mapNotice" class="map-notice">
+            <h2>Google Maps API key needed</h2>
+            <p>Add a browser-restricted key to <code>config.js</code>, or paste one here for local testing.</p>
+            <div class="key-entry">
+              <input id="apiKeyInput" type="password" placeholder="Google Maps JavaScript API key" />
+              <button id="loadApiKey" class="primary-button" type="button">Load map</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-legend" aria-label="Map legend">
+          <div><span class="legend-line saved"></span>Saved trail</div>
+          <div><span class="legend-line draft"></span>Draft trail</div>
+          <div><span class="legend-dot"></span>Draft point</div>
+        </div>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="trail-data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
