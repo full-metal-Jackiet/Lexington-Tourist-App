@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lexington Trail Sandbox</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar" aria-label="Trail editing controls">
+        <header class="brand">
+          <p class="kicker">Lexington, Massachusetts</p>
+          <h1>ACROSS Map</h1>
+          <p>
+            Trace ACROSS Lexington routes onto the real map, then plan walks.
+          </p>
+        </header>
+
+        <nav class="mode-switch" aria-label="App mode">
+          <button class="mode-button is-active" type="button" data-mode="admin">Admin</button>
+          <button class="mode-button" type="button" data-mode="walk">Walk</button>
+        </nav>
+
+        <section class="admin-workspace admin-only" aria-label="Admin tools">
+          <nav class="admin-tabs" aria-label="Admin tool tabs">
+            <button class="admin-tab is-active" type="button" data-admin-tab="saved">Routes</button>
+            <button class="admin-tab" type="button" data-admin-tab="trails">Add Trail</button>
+            <button class="admin-tab" type="button" data-admin-tab="attractions">Add POI</button>
+            <button class="admin-tab" type="button" data-admin-tab="data">Data</button>
+          </nav>
+
+          <section class="admin-pane" data-admin-pane="trails" aria-label="Add a trail">
+            <div class="panel-heading">
+              <h2>Trace Route</h2>
+              <span id="draftCount">0 points</span>
+            </div>
+            <label class="field">
+              <span>ACROSS label</span>
+              <select id="trailLabel"></select>
+            </label>
+            <label class="field">
+              <span>Route name</span>
+              <input id="trailName" type="text" placeholder="Example: Route BE segment" />
+            </label>
+            <div class="field-grid">
+              <label class="field">
+                <span>Length</span>
+                <input id="trailMiles" type="number" min="0" step="0.1" placeholder="mi" />
+              </label>
+              <label class="field">
+                <span>Color</span>
+                <input id="trailColor" type="color" value="#28745b" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Notes</span>
+              <textarea id="trailNotes" rows="3" placeholder="Optional trail details"></textarea>
+            </label>
+            <div class="button-row">
+              <button id="saveTrail" class="primary-button" type="button">Save traced route</button>
+              <button id="clearDraft" class="secondary-button" type="button">Clear draft</button>
+            </div>
+            <details class="reference-panel">
+              <summary>PDF reference</summary>
+              <img src="assets/across-map-2026.png" alt="ACROSS Lexington 2026 map reference" />
+            </details>
+            <p class="hint">Use the PDF only as a reference. Click the Google map along the real route. Add points at turns and trail junctions.</p>
+            <p id="routingStatus" class="routing-status"></p>
+          </section>
+
+          <section class="admin-pane" data-admin-pane="attractions" aria-label="Add an attraction">
+            <div class="panel-heading">
+              <h2>New Attraction</h2>
+              <span id="attractionPositionStatus">No pin</span>
+            </div>
+            <label class="field">
+              <span>Name</span>
+              <input id="attractionName" type="text" placeholder="Example: Historic church" />
+            </label>
+            <label class="field">
+              <span>Category</span>
+              <select id="attractionCategory">
+                <option>Historic site</option>
+                <option>Historic house</option>
+                <option>Church</option>
+                <option>Visitor services</option>
+                <option>Arts</option>
+                <option>Food and drink</option>
+                <option>Shop</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Address</span>
+              <input id="attractionAddress" type="text" placeholder="Street address" />
+            </label>
+            <label class="field">
+              <span>Short description</span>
+              <textarea id="attractionDescription" rows="3" placeholder="One useful sentence for visitors"></textarea>
+            </label>
+            <div class="button-row">
+              <button id="placeAttractionPin" class="secondary-button" type="button">Place pin</button>
+              <button id="saveAttraction" class="primary-button" type="button">Save attraction</button>
+            </div>
+            <p class="hint">Click Place pin, then click the map once to set the attraction location.</p>
+          </section>
+
+          <section class="admin-pane is-active" data-admin-pane="saved" aria-label="Saved trails and attractions">
+            <div class="panel-heading">
+              <h2>Traced Routes</h2>
+              <span id="routeCount">0 routes</span>
+            </div>
+            <input id="searchInput" class="legacy-search-hook" type="search" tabindex="-1" aria-hidden="true" />
+            <div id="trailList" class="trail-list"></div>
+            <div class="selection-box" aria-live="polite">
+              <div class="panel-heading">
+                <h2 id="detailTitle">No trail selected</h2>
+                <span id="detailMiles"></span>
+              </div>
+              <p id="detailBody">Create or select a trail to see its details.</p>
+              <button id="deleteSelected" class="danger-button full" type="button" disabled>Delete selected trail</button>
+            </div>
+          </section>
+
+          <section class="admin-pane" data-admin-pane="data" aria-label="Trail data tools">
+            <div class="panel-heading">
+              <h2>Data</h2>
+              <span>Local JSON</span>
+            </div>
+            <div class="button-row">
+              <button id="exportJson" class="secondary-button" type="button">Export JSON</button>
+              <button id="clearAll" class="danger-button" type="button">Clear all</button>
+            </div>
+            <label class="field">
+              <span>Import JSON</span>
+              <textarea id="importJson" rows="6" placeholder="Paste exported trail JSON"></textarea>
+            </label>
+            <button id="importTrails" class="secondary-button full" type="button">Import data</button>
+          </section>
+        </section>
+
+        <section class="attractions-panel" aria-label="Attractions and churches">
+          <div class="panel-heading">
+            <h2>Attractions</h2>
+            <span id="attractionCount">0 shown</span>
+          </div>
+          <label class="toggle-field">
+            <input id="showAttractions" type="checkbox" checked />
+            <span>Show on map</span>
+          </label>
+          <label class="field compact-field">
+            <span>Search attractions</span>
+            <input id="attractionSearchInput" type="search" placeholder="Name, category, address, or description" />
+          </label>
+          <div id="attractionList" class="attraction-list"></div>
+        </section>
+
+        <section class="walk-panel walk-only" aria-label="Walking route controls">
+          <div class="panel-heading">
+            <h2>Plan Walk</h2>
+            <span id="planState">No route</span>
+          </div>
+          <div class="pin-toolbar" aria-label="Route pin mode">
+            <button class="pin-button is-active" type="button" data-pin-mode="start">Set start</button>
+            <button class="pin-button" type="button" data-pin-mode="middle">Add middle</button>
+            <button class="pin-button" type="button" data-pin-mode="end">Set end</button>
+          </div>
+          <label class="toggle-field">
+            <input id="preferSavedTrails" type="checkbox" checked />
+            <span>Prefer saved trails</span>
+          </label>
+          <div class="button-row">
+            <button id="routePins" class="primary-button" type="button">Route pins</button>
+            <button id="clearPins" class="secondary-button" type="button">Clear pins</button>
+          </div>
+          <p id="walkStatus" class="walk-status">Set start and end pins to show a walking path.</p>
+        </section>
+
+      </aside>
+
+      <section class="map-stage" aria-label="Lexington Google map trail sandbox">
+        <div class="map-header">
+          <div>
+            <p class="kicker">Google Map</p>
+            <h2>Lexington Area</h2>
+          </div>
+          <div class="map-actions" aria-label="Map controls">
+            <button id="zoomOut" class="icon-button" type="button" aria-label="Zoom out">-</button>
+            <button id="resetMap" class="icon-button wide" type="button">Reset</button>
+            <button id="zoomIn" class="icon-button" type="button" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+
+        <div class="google-map-wrap">
+          <div id="googleMap" class="google-map" aria-label="Google map of Lexington"></div>
+          <div id="mapNotice" class="map-notice">
+            <h2>Google Maps API key needed</h2>
+            <p>Add a browser-restricted key to <code>config.js</code>, or paste one here for local testing.</p>
+            <div class="key-entry">
+              <input id="apiKeyInput" type="password" placeholder="Google Maps JavaScript API key" />
+              <button id="loadApiKey" class="primary-button" type="button">Load map</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-legend" aria-label="Map legend">
+          <div><span class="legend-line saved"></span>ACROSS route</div>
+          <div><span class="route-label-sample">BE</span>Route label</div>
+          <div><span class="legend-line draft"></span>Draft trail</div>
+          <div class="admin-only"><span class="legend-dot"></span>Draft point</div>
+          <div class="walk-only"><span class="legend-line walk"></span>Planned walk</div>
+          <div><span class="legend-dot attraction"></span>Attraction</div>
+        </div>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="trail-data.js?v=labels-clean-1"></script>
+    <script src="attraction-data.js"></script>
+    <script src="app.js?v=labels-clean-1"></script>
+  </body>
+</html>

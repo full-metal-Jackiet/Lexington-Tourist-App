@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ACROSS Map Trails Extractor</title>
+    <link rel="stylesheet" href="styles.css?v=single-map-7" />
+  </head>
+  <body>
+    <main class="shell">
+      <aside class="panel">
+        <header>
+          <p class="kicker">Lexington Tourist App</p>
+          <h1>Map Trails Extractor</h1>
+          <p>
+            Calibrate the ACROSS PDF image to Google Maps, extract route-colored linework,
+            then export browser-compatible trail JSON.
+          </p>
+        </header>
+
+        <section class="card">
+          <div class="heading">
+            <h2>1. Calibrate</h2>
+            <span id="controlCount">0 points</span>
+          </div>
+          <p class="hint">
+            Add matching points in pairs: click a known location on the PDF, then the same location on Google Maps.
+            Use at least 4 spread-out points for a projective fit.
+          </p>
+          <div class="button-row">
+            <button id="useGeoReference" class="primary" type="button">Use PDF georeference</button>
+            <button id="calibrateMode" class="primary" type="button">Add control point</button>
+            <button id="undoControl" type="button">Undo</button>
+            <button id="clearControls" type="button">Clear</button>
+          </div>
+          <div id="calibrationStatus" class="status">Waiting for control points.</div>
+        </section>
+
+        <section class="card">
+          <div class="heading">
+            <h2>2. Extract Lines</h2>
+            <span id="componentCount">0 components</span>
+          </div>
+          <label>
+            Target
+            <select id="targetColor">
+              <option value="across">ACROSS Routes</option>
+              <option value="battle">Battle Road Trail</option>
+              <option value="western">Western Greenway</option>
+              <option value="minuteman">Minuteman Bikeway</option>
+              <option value="metropolitan">Metropolitan Bike Path</option>
+              <option value="yellow">Yellow Marked Trail</option>
+              <option value="redMarked">Red Marked Trail</option>
+              <option value="otherTrail">Other Trail</option>
+              <option value="street">Street</option>
+              <option value="custom">Custom sampled color</option>
+            </select>
+          </label>
+          <div class="swatch-row">
+            <button id="sampleColor" type="button">Sample PDF color</button>
+            <span id="sampleSwatch" class="swatch"></span>
+            <span id="sampleValue" class="muted">No sample</span>
+          </div>
+          <label>
+            Color tolerance
+            <input id="tolerance" type="range" min="12" max="120" value="58" />
+            <span id="toleranceValue">58</span>
+          </label>
+          <label>
+            Minimum component pixels
+            <input id="minPixels" type="number" min="20" step="10" value="180" />
+          </label>
+          <label>
+            Simplify every N points
+            <input id="sampleStep" type="number" min="1" step="1" value="10" />
+          </label>
+          <div class="button-row">
+            <button id="extractLines" class="primary" type="button">Extract</button>
+            <button id="clearExtraction" type="button">Clear</button>
+          </div>
+          <div id="extractStatus" class="status">No extraction yet.</div>
+        </section>
+
+        <section class="card">
+          <div class="heading">
+            <h2>3. Export</h2>
+            <span id="trailCount">0 trails</span>
+          </div>
+          <label>
+            Route label
+            <input id="routeLabel" type="text" value="A" />
+          </label>
+          <label>
+            Trail name prefix
+            <input id="trailPrefix" type="text" value="Extracted ACROSS route" />
+          </label>
+          <div class="button-row">
+            <button id="buildJson" class="primary" type="button">Build JSON</button>
+            <button id="copyJson" type="button">Copy</button>
+            <button id="downloadJson" type="button">Download</button>
+          </div>
+          <textarea id="jsonOutput" rows="10" spellcheck="false" placeholder="Exported JSON appears here"></textarea>
+        </section>
+
+        <section class="card">
+          <div class="heading">
+            <h2>Notes</h2>
+          </div>
+          <p class="hint">
+            This tool can make a precise transform when the control points are precise. Automatic line extraction still
+            needs review because route labels, POI circles, and text can share route colors on the source map.
+          </p>
+          <p class="hint">
+            Import the output into the browser app from Admin → Data → Import JSON.
+          </p>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <div class="toolbar">
+          <button id="fitMap" type="button">Reset Map</button>
+          <button id="toggleOverlay" type="button">Toggle PDF Overlay</button>
+          <label class="inline">
+            Overlay opacity
+            <input id="overlayOpacity" type="range" min="0" max="100" value="42" />
+          </label>
+          <label class="inline compact">
+            X
+            <input id="manualX" type="number" step="1" value="0" />
+          </label>
+          <label class="inline compact">
+            Y
+            <input id="manualY" type="number" step="1" value="0" />
+          </label>
+          <label class="inline compact">
+            Scale
+            <input id="manualScale" type="number" step="0.001" value="0.55" />
+          </label>
+          <label class="inline compact">
+            Rotate
+            <input id="manualRotate" type="number" step="0.01" value="0" />
+          </label>
+          <button id="resetManualAlign" type="button">Reset Align</button>
+          <button id="loadGeneratedTrails" type="button">Preview Generated Trails</button>
+        </div>
+        <section class="stage map-stage">
+          <div class="stage-title">PDF Over Google Map</div>
+          <div id="googleMap" class="map"></div>
+          <div id="mapNotice" class="map-notice">
+            <h2>Google Maps API key needed</h2>
+            <p>Use the same <code>browser/config.js</code> key or paste a key below.</p>
+            <div class="key-entry">
+              <input id="apiKeyInput" type="password" placeholder="Google Maps JavaScript API key" />
+              <button id="loadApiKey" class="primary" type="button">Load map</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="../browser/config.js"></script>
+    <script src="app.js?v=single-map-7"></script>
+  </body>
+</html>

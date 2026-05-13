@@ -1,0 +1,14 @@
+import SwiftUI
+
+@main
+struct LexingtonTouristApp: App {
+    @StateObject private var store = AppStore()
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environmentObject(store)
+        }
+    }
+}
+

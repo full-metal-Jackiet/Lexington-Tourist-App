@@ -1,0 +1,548 @@
+[
+  {
+    "sourceId": 1,
+    "name": "Lexington Visitors Center",
+    "category": "Visitor services",
+    "address": "Lexington Visitors Center, Lexington, MA",
+    "description": "Visitor center for Lexington orientation and local information."
+  },
+  {
+    "sourceId": 2,
+    "name": "Buckman Tavern",
+    "category": "Historic house",
+    "address": "1 Bedford St, Lexington, MA",
+    "description": "Tavern built circa 1710; now a museum."
+  },
+  {
+    "sourceId": 3,
+    "name": "Battle Green",
+    "category": "Historic site",
+    "address": "Lexington Battle Green, Lexington, MA",
+    "description": "Site of the first battle of the American Revolution on April 19, 1775."
+  },
+  {
+    "sourceId": 4,
+    "name": "First Normal School",
+    "category": "Historic site",
+    "address": "1 Hancock St, Lexington, MA",
+    "description": "Established in 1839."
+  },
+  {
+    "sourceId": 5,
+    "name": "Jonathan Harrington House 1739",
+    "category": "Historic house",
+    "address": "1 Harrington Rd, Lexington, MA",
+    "description": "Private historic house dating to 1739."
+  },
+  {
+    "sourceId": 6,
+    "name": "Marrett & Nathan Munroe House",
+    "category": "Historic house",
+    "address": "1906 Massachusetts Ave, Lexington, MA",
+    "description": "Private historic house dating to circa 1729."
+  },
+  {
+    "sourceId": 7,
+    "name": "Belfry Hill Park",
+    "category": "Park",
+    "address": "Belfry Hill Park, Lexington, MA",
+    "description": "Replica of the bell tower that sounded the alarm that the Regulars were coming."
+  },
+  {
+    "sourceId": 8,
+    "name": "Cary Memorial Library",
+    "category": "Civic",
+    "address": "1874 Massachusetts Ave, Lexington, MA",
+    "description": "Library established in 1868."
+  },
+  {
+    "sourceId": 9,
+    "name": "The Lexington Depot",
+    "category": "Museum",
+    "address": "Lexington Depot, Lexington, MA",
+    "description": "Circa 1846 depot and history museum."
+  },
+  {
+    "sourceId": 10,
+    "name": "Minuteman Commuter Bikeway",
+    "category": "Trail",
+    "address": "Minuteman Commuter Bikeway, Lexington, MA",
+    "description": "Multi-use paved rail trail extending from Bedford to Cambridge."
+  },
+  {
+    "sourceId": 11,
+    "name": "Something Is Being Done",
+    "category": "Monument",
+    "address": "Something Is Being Done monument, Lexington, MA",
+    "description": "Monument to Lexington women."
+  },
+  {
+    "sourceId": 12,
+    "name": "Vine Brook",
+    "category": "Natural feature",
+    "address": "Vine Brook, Lexington, MA",
+    "description": "Provided waterpower in the 17th and 18th centuries."
+  },
+  {
+    "sourceId": 13,
+    "name": "Post Office Mural",
+    "category": "Artwork",
+    "address": "1661 Massachusetts Ave, Lexington, MA",
+    "description": "Mural depicting the alert that the Regulars were on their way on April 19, 1775."
+  },
+  {
+    "sourceId": 14,
+    "name": "Cary Memorial Building",
+    "category": "Civic",
+    "address": "1605 Massachusetts Ave, Lexington, MA",
+    "description": "Civic building dating to circa 1928."
+  },
+  {
+    "sourceId": 15,
+    "name": "Fletcher Park",
+    "category": "Park",
+    "address": "Fletcher Park, Lexington, MA",
+    "description": "Park that hosts the Farmers Market in summer."
+  },
+  {
+    "sourceId": 16,
+    "name": "Mead House",
+    "category": "Historic house",
+    "address": "1505 Massachusetts Ave, Lexington, MA",
+    "description": "Private historic house dating to circa 1754."
+  },
+  {
+    "sourceId": 17,
+    "name": "Hayden Recreation Center",
+    "category": "Recreation",
+    "address": "Hayden Recreation Center, Lexington, MA",
+    "description": "Privately owned sports center with a pool and ice rink."
+  },
+  {
+    "sourceId": 18,
+    "name": "Hastings Park",
+    "category": "Park",
+    "address": "Hastings Park, Lexington, MA",
+    "description": "Picnic area with a gazebo."
+  },
+  {
+    "sourceId": 19,
+    "name": "Hancock-Clarke House",
+    "category": "Historic house",
+    "address": "36 Hancock St, Lexington, MA",
+    "description": "Circa 1737 historic house museum."
+  },
+  {
+    "sourceId": 20,
+    "name": "Parker Meadow",
+    "category": "Conservation land",
+    "address": "Parker Meadow, Lexington, MA",
+    "description": "Accessible trail connecting to the Minuteman Bikeway."
+  },
+  {
+    "sourceId": 21,
+    "name": "The Victory Garden Site",
+    "category": "Historic site",
+    "address": "Victory Garden Site, Lexington, MA",
+    "description": "Home to a PBS TV show that began in the 1970s."
+  },
+  {
+    "sourceId": 22,
+    "name": "Chiesa Farm",
+    "category": "Conservation land",
+    "address": "Chiesa Farm, Lexington, MA",
+    "description": "18 acres featuring pasture and forest."
+  },
+  {
+    "sourceId": 23,
+    "name": "Willard's Woods",
+    "category": "Conservation land",
+    "address": "Willard's Woods, Lexington, MA",
+    "description": "107 acres of fields, meadows, pine groves, wetlands, and a picnic area."
+  },
+  {
+    "sourceId": 24,
+    "name": "North Street",
+    "category": "Conservation land",
+    "address": "North Street conservation land, Lexington, MA",
+    "description": "26-acre forest and wildlife habitat."
+  },
+  {
+    "sourceId": 25,
+    "name": "Lower Vine Brook",
+    "category": "Conservation land",
+    "address": "Lower Vine Brook, Lexington, MA",
+    "description": "122 forested acres and 3.6 miles of trails."
+  },
+  {
+    "sourceId": 26,
+    "name": "Meagherville",
+    "category": "Conservation land",
+    "address": "Meagherville, Lexington, MA",
+    "description": "Largest stand of American beech remaining in Lexington."
+  },
+  {
+    "sourceId": 27,
+    "name": "Pine Meadows Golf Club",
+    "category": "Recreation",
+    "address": "Pine Meadows Golf Club, Lexington, MA",
+    "description": "Nine-hole public golf course owned by the Town."
+  },
+  {
+    "sourceId": 28,
+    "name": "Poor Farm",
+    "category": "Historic site",
+    "address": "Poor Farm, Lexington, MA",
+    "description": "Site of the Town's poorhouse from 1845 to 1925."
+  },
+  {
+    "sourceId": 29,
+    "name": "Minuteman National Historic Park",
+    "category": "National park",
+    "address": "Minuteman National Historical Park, Lexington, MA",
+    "description": "National park interpreting the battles of April 19, 1775, in Lexington and Concord."
+  },
+  {
+    "sourceId": 30,
+    "name": "Fiske Hill",
+    "category": "Historic site",
+    "address": "Fiske Hill, Lexington, MA",
+    "description": "Rallying point during the Regulars' retreat from Concord on April 19, 1775."
+  },
+  {
+    "sourceId": 31,
+    "name": "Lincoln Park",
+    "category": "Park",
+    "address": "Lincoln Park, Lexington, MA",
+    "description": "Universally accessible open space with walking paths and sports fields."
+  },
+  {
+    "sourceId": 32,
+    "name": "The Old Reservoir",
+    "category": "Natural feature",
+    "address": "Old Reservoir, Lexington, MA",
+    "description": "Former drinking water reservoir for Lexington and surrounding areas."
+  },
+  {
+    "sourceId": 33,
+    "name": "Idylwilde",
+    "category": "Agricultural",
+    "address": "Idylwilde, Lexington, MA",
+    "description": "Farmland since at least the early 1700s."
+  },
+  {
+    "sourceId": 34,
+    "name": "Shade Street Conservation Restriction",
+    "category": "Conservation land",
+    "address": "Shade Street Conservation Restriction, Lexington, MA",
+    "description": "Conservation restriction along Shade Street."
+  },
+  {
+    "sourceId": 35,
+    "name": "Old Shade Street",
+    "category": "Historic road",
+    "address": "Old Shade Street, Lexington, MA",
+    "description": "Circa 1660 colonial route from Salem to Boston used to bring goods to market."
+  },
+  {
+    "sourceId": 36,
+    "name": "Hayden Woods",
+    "category": "Conservation land",
+    "address": "Hayden Woods, Lexington, MA",
+    "description": "79 acres of oak-hickory-pine forest and red maple swamps."
+  },
+  {
+    "sourceId": 37,
+    "name": "Dunback Meadow",
+    "category": "Conservation land",
+    "address": "Dunback Meadow, Lexington, MA",
+    "description": "161 acres of wet meadow, pine grove, and red maple swamp."
+  },
+  {
+    "sourceId": 38,
+    "name": "Rick Abrams Memorial Benches",
+    "category": "Memorial",
+    "address": "Rick Abrams Memorial Benches, Lexington, MA",
+    "description": "Benches honoring a founding member of the ACROSS Lexington project."
+  },
+  {
+    "sourceId": 39,
+    "name": "Upper Vine Brook - Cotton Farm",
+    "category": "Conservation land",
+    "address": "Upper Vine Brook Cotton Farm, Lexington, MA",
+    "description": "62 acres of wetlands, upland forest, and meadow."
+  },
+  {
+    "sourceId": 40,
+    "name": "Three Watersheds Point",
+    "category": "Natural feature",
+    "address": "Three Watersheds, Lexington, MA",
+    "description": "Point near the origins of the Charles, Shawsheen, and Mystic river watersheds."
+  },
+  {
+    "sourceId": 41,
+    "name": "Lexington Community Center",
+    "category": "Civic",
+    "address": "Lexington Community Center, Lexington, MA",
+    "description": "Town community center."
+  },
+  {
+    "sourceId": 42,
+    "name": "John Mason House",
+    "category": "Historic house",
+    "address": "1303 Massachusetts Ave, Lexington, MA",
+    "description": "Private circa 1698 house listed on the National Register of Historic Places."
+  },
+  {
+    "sourceId": 43,
+    "name": "Munroe Tavern",
+    "category": "Historic house",
+    "address": "1335 Massachusetts Ave, Lexington, MA",
+    "description": "Circa 1735 museum and headquarters of the Regulars on April 19, 1775."
+  },
+  {
+    "sourceId": 44,
+    "name": "Sanderson House",
+    "category": "Historic house",
+    "address": "1314 Massachusetts Ave, Lexington, MA",
+    "description": "Private circa 1730 house listed on the National Register of Historic Places."
+  },
+  {
+    "sourceId": 45,
+    "name": "Robbins House",
+    "category": "Historic house",
+    "address": "1295 Massachusetts Ave, Lexington, MA",
+    "description": "Private circa 1716 house rumored to be a station on the Underground Railroad."
+  },
+  {
+    "sourceId": 46,
+    "name": "Scottish Rite Masonic Museum & Library",
+    "category": "Museum",
+    "address": "Scottish Rite Masonic Museum & Library, Lexington, MA",
+    "description": "Museum and library that frequently hosts exhibitions related to American history."
+  },
+  {
+    "sourceId": 47,
+    "name": "Tower Park",
+    "category": "Park",
+    "address": "Tower Park, Lexington, MA",
+    "description": "16 acres along Massachusetts Avenue."
+  },
+  {
+    "sourceId": 48,
+    "name": "Jonathan Harrington House 1788",
+    "category": "Historic house",
+    "address": "955 Massachusetts Ave, Lexington, MA",
+    "description": "Private historic house dating to 1788."
+  },
+  {
+    "sourceId": 49,
+    "name": "Bowman Tavern",
+    "category": "Historic house",
+    "address": "837 Massachusetts Ave, Lexington, MA",
+    "description": "Private circa 1760 tavern operated from 1820 to 1840."
+  },
+  {
+    "sourceId": 50,
+    "name": "Daisy Wilson Meadow",
+    "category": "Conservation land",
+    "address": "Daisy Wilson Meadow, Lexington, MA",
+    "description": "8 acres of forest and meadow."
+  },
+  {
+    "sourceId": 51,
+    "name": "Stone Building",
+    "category": "Historic site",
+    "address": "Stone Building, Lexington, MA",
+    "description": "Circa 1833 former meeting hall for East Lexington."
+  },
+  {
+    "sourceId": 52,
+    "name": "The Brick Store",
+    "category": "Historic site",
+    "address": "703 Massachusetts Ave, Lexington, MA",
+    "description": "Circa 1828 brick structure, one of the first in Lexington."
+  },
+  {
+    "sourceId": 53,
+    "name": "Francis Brown House",
+    "category": "Historic house",
+    "address": "618-620 Massachusetts Ave, Lexington, MA",
+    "description": "Circa 1775 house also known as Brown's Tavern."
+  },
+  {
+    "sourceId": 54,
+    "name": "Peepers Pond",
+    "category": "Natural feature",
+    "address": "Peepers Pond, Lexington, MA",
+    "description": "Pond known for spring peepers."
+  },
+  {
+    "sourceId": 55,
+    "name": "Robbins Cemetery",
+    "category": "Cemetery",
+    "address": "Robbins Cemetery, Lexington, MA",
+    "description": "Town's second oldest cemetery."
+  },
+  {
+    "sourceId": 56,
+    "name": "West Farm",
+    "category": "Conservation land",
+    "address": "West Farm, Lexington, MA",
+    "description": "13 acres of open meadows and forest."
+  },
+  {
+    "sourceId": 57,
+    "name": "Sutherland Woods",
+    "category": "Conservation land",
+    "address": "Sutherland Woods, Lexington, MA",
+    "description": "24 acres of oak-hickory forest."
+  },
+  {
+    "sourceId": 58,
+    "name": "Liberty Heights",
+    "category": "Conservation land",
+    "address": "Liberty Heights, Lexington, MA",
+    "description": "6 acres of red and white oak, ash, hickory, and cherry trees."
+  },
+  {
+    "sourceId": 59,
+    "name": "Arlington's Great Meadows",
+    "category": "Conservation land",
+    "address": "Arlington's Great Meadows, Lexington, MA",
+    "description": "183 acres owned by Arlington."
+  },
+  {
+    "sourceId": 60,
+    "name": "Infinity Pond",
+    "category": "Natural feature",
+    "address": "Infinity Pond, Lexington, MA",
+    "description": "Certified vernal pool."
+  },
+  {
+    "sourceId": 61,
+    "name": "Lexington Community Farm",
+    "category": "Agricultural",
+    "address": "Lexington Community Farm, Lexington, MA",
+    "description": "Nonprofit farm selling produce through shares and a farm stand."
+  },
+  {
+    "sourceId": 62,
+    "name": "The Arlington Reservoir",
+    "category": "Natural feature",
+    "address": "Arlington Reservoir, Arlington, MA",
+    "description": "Circa 1873 reservoir that originally supplied water to Arlington."
+  },
+  {
+    "sourceId": 63,
+    "name": "Cataldo Reservation",
+    "category": "Conservation land",
+    "address": "Cataldo Reservation, Lexington, MA",
+    "description": "Links the Minuteman Bikeway to the Arlington Reservoir."
+  },
+  {
+    "sourceId": 64,
+    "name": "Whipple Hill",
+    "category": "Conservation land",
+    "address": "Whipple Hill, Lexington, MA",
+    "description": "120 forested acres; the 374-foot summit is the highest point in Lexington."
+  },
+  {
+    "sourceId": 65,
+    "name": "Freemont Street Open Space",
+    "category": "Conservation land",
+    "address": "Freemont Street Open Space, Lexington, MA",
+    "description": "12.5 forested acres."
+  },
+  {
+    "sourceId": 66,
+    "name": "Shaker Glen",
+    "category": "Conservation land",
+    "address": "Shaker Glen, Lexington, MA",
+    "description": "17 acres of oak-hickory forest."
+  },
+  {
+    "sourceId": 67,
+    "name": "Turning Mill Pond",
+    "category": "Natural feature",
+    "address": "Turning Mill Pond, Lexington, MA",
+    "description": "Pond that supplied water for grist mills in the mid-1700s."
+  },
+  {
+    "sourceId": 68,
+    "name": "Kineen Park",
+    "category": "Park",
+    "address": "Kineen Park, Lexington, MA",
+    "description": "Playground, baseball field, and basketball courts."
+  },
+  {
+    "sourceId": 69,
+    "name": "Baskin Park",
+    "category": "Park",
+    "address": "Baskin Park, Lexington, MA",
+    "description": "Open field."
+  },
+  {
+    "sourceId": 70,
+    "name": "Old Burying Ground",
+    "category": "Cemetery",
+    "address": "Old Burying Ground, Lexington, MA",
+    "description": "Cemetery established in 1690."
+  },
+  {
+    "sourceId": 71,
+    "name": "Cider Mill Lane Open Space",
+    "category": "Conservation land",
+    "address": "Cider Mill Lane Open Space, Lexington, MA",
+    "description": "Former farm accessible to the public via a trail easement."
+  },
+  {
+    "sourceId": 72,
+    "name": "Valley Road Courts",
+    "category": "Recreation",
+    "address": "Valley Road Courts, Lexington, MA",
+    "description": "Conservation area and tennis/pickleball courts."
+  },
+  {
+    "sourceId": 73,
+    "name": "North Lexington Brook Stone Bridge",
+    "category": "Historic site",
+    "address": "North Lexington Brook Stone Bridge, Lexington, MA",
+    "description": "Remnant of Lexington's cart road network."
+  },
+  {
+    "sourceId": 74,
+    "name": "Munroe Cemetery",
+    "category": "Cemetery",
+    "address": "Munroe Cemetery, Lexington, MA",
+    "description": "Cemetery established in 1831."
+  },
+  {
+    "sourceId": 75,
+    "name": "Joyce Miller's Meadow",
+    "category": "Conservation land",
+    "address": "Joyce Miller's Meadow, Lexington, MA",
+    "description": "10-acre conservation land."
+  },
+  {
+    "sourceId": 76,
+    "name": "Bow Street Park",
+    "category": "Park",
+    "address": "Bow Street Park, Lexington, MA",
+    "description": "2.4-acre open space."
+  },
+  {
+    "sourceId": 77,
+    "name": "Bowman Park",
+    "category": "Park",
+    "address": "Bowman Park, Lexington, MA",
+    "description": "5.1-acre forested Town park."
+  },
+  {
+    "sourceId": 78,
+    "name": "Blossom Park",
+    "category": "Park",
+    "address": "Blossom Park, Lexington, MA",
+    "description": "3.4-acre Town park."
+  }
+]
