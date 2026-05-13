@@ -16,6 +16,7 @@ const clearAllButton = document.querySelector("#clearAll");
 const importJson = document.querySelector("#importJson");
 const importTrailsButton = document.querySelector("#importTrails");
 const deleteSelectedButton = document.querySelector("#deleteSelected");
+const deleteSelectedInEditButton = document.querySelector("#deleteSelectedInEdit");
 const resetMapButton = document.querySelector("#resetMap");
 const zoomInButton = document.querySelector("#zoomIn");
 const zoomOutButton = document.querySelector("#zoomOut");
@@ -44,11 +45,21 @@ const attractionDescription = document.querySelector("#attractionDescription");
 const attractionPositionStatus = document.querySelector("#attractionPositionStatus");
 const placeAttractionPinButton = document.querySelector("#placeAttractionPin");
 const saveAttractionButton = document.querySelector("#saveAttraction");
+const detailEditor = document.querySelector("#detailEditor");
+const detailEditorEmpty = document.querySelector("#detailEditorEmpty");
+const editRouteStatus = document.querySelector("#editRouteStatus");
+const detailNameInput = document.querySelector("#detailNameInput");
+const detailDescriptionInput = document.querySelector("#detailDescriptionInput");
+const saveDetailNameButton = document.querySelector("#saveDetailName");
+const toggleNameLabelButton = document.querySelector("#toggleNameLabel");
+const addRouteLabelButton = document.querySelector("#addRouteLabel");
+const togglePointEditButton = document.querySelector("#togglePointEdit");
 
 let map;
 let directionsService;
 let trails = loadTrails();
 let attractions = loadAttractions();
+let manualRouteLabels = loadManualRouteLabels();
 let draftPoints = [];
 let draftRoutePath = [];
 let draftPolyline = null;
@@ -62,7 +73,7 @@ let attractionQuery = "";
 let isGoogleScriptLoading = false;
 let activeMode = "admin";
 let activeAdminTab = "trails";
-let activePinMode = "start";
+let activePinMode = null;
 let walkPlan = {
   start: null,
   middle: [],
@@ -79,6 +90,9 @@ let attractionGeocoder = null;
 let attractionGeocodeCache = loadAttractionGeocodeCache();
 let pendingAttractionGeocodes = new Set();
 let routeLabelMarkers = [];
+let selectedPointMarkers = [];
+let isEditingSelectedPoints = false;
+let savedTrailRerouteRunId = 0;
 
 const mapStyles = [
   { featureType: "poi", stylers: [{ visibility: "off" }] },
@@ -89,7 +103,24 @@ const mapStyles = [
 window.initTrailSandboxMap = initTrailSandboxMap;
 
 function loadTrails() {
+  if (SANDBOX_MAP.resetSeedOverridesOnceKey && !window.localStorage.getItem(SANDBOX_MAP.resetSeedOverridesOnceKey)) {
+    window.localStorage.removeItem(seedTrailOverridesStorageKey());
+    window.localStorage.setItem(SANDBOX_MAP.resetSeedOverridesOnceKey, "true");
+  }
   const seedTrails = (window.ACROSS_LEXINGTON_TRAILS || []).map(normalizeTrail);
+  const seedOverrides = loadSeedTrailOverrides();
+  seedTrails.forEach((trail) => {
+    const override = seedOverrides[trail.id];
+    if (!override) return;
+    if (override.name) trail.name = String(override.name);
+    if (typeof override.notes === "string") trail.notes = override.notes;
+    if (override.seedGeometryVersion === SANDBOX_MAP.seedGeometryVersion) {
+      if (Array.isArray(override.points) && override.points.length >= 2) trail.points = normalizePoints(override.points);
+      trail.routePath = [];
+    }
+    trail.showNameLabel = Boolean(override.showNameLabel);
+    trail.hasSeedOverride = true;
+  });
   if (SANDBOX_MAP.resetCustomTrailsOnceKey && !window.localStorage.getItem(SANDBOX_MAP.resetCustomTrailsOnceKey)) {
     window.localStorage.removeItem(SANDBOX_MAP.storageKey);
     window.localStorage.setItem(SANDBOX_MAP.resetCustomTrailsOnceKey, "true");
@@ -106,11 +137,78 @@ function loadTrails() {
 }
 
 function persistTrails() {
-  window.localStorage.setItem(SANDBOX_MAP.storageKey, JSON.stringify(trails.filter((trail) => !trail.isSeed)));
+  window.localStorage.setItem(
+    SANDBOX_MAP.storageKey,
+    JSON.stringify(trails.filter((trail) => !trail.isSeed).map(serializableTrail)),
+  );
+  persistSeedTrailOverrides();
+}
+
+function seedTrailOverridesStorageKey() {
+  return `${SANDBOX_MAP.storageKey}-seed-overrides`;
+}
+
+function loadSeedTrailOverrides() {
+  try {
+    const saved = window.localStorage.getItem(seedTrailOverridesStorageKey());
+    const parsed = saved ? JSON.parse(saved) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function persistSeedTrailOverrides() {
+  const overrides = {};
+  trails.filter((trail) => trail.isSeed && trail.hasSeedOverride).forEach((trail) => {
+    overrides[trail.id] = {
+      name: trail.name,
+      notes: trail.notes,
+      showNameLabel: Boolean(trail.showNameLabel),
+      seedGeometryVersion: SANDBOX_MAP.seedGeometryVersion || "",
+      points: trail.points,
+      routePath: [],
+    };
+  });
+  window.localStorage.setItem(seedTrailOverridesStorageKey(), JSON.stringify(overrides));
 }
 
 function attractionStorageKey() {
   return SANDBOX_MAP.attractionStorageKey || "lexington-attractions-v1";
+}
+
+function routeLabelStorageKey() {
+  return `${SANDBOX_MAP.storageKey}-manual-route-labels`;
+}
+
+function loadManualRouteLabels() {
+  try {
+    const saved = window.localStorage.getItem(routeLabelStorageKey());
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed)
+      ? parsed
+          .map((label) => ({
+            id: label.id || `route-label-${Date.now()}`,
+            text: String(label.text || ""),
+            position: label.position ? {
+              lat: Number(label.position.lat),
+              lng: Number(label.position.lng),
+            } : null,
+            trailIds: Array.isArray(label.trailIds) ? label.trailIds.map(String) : [],
+          }))
+          .filter((label) =>
+            label.text &&
+            Number.isFinite(label.position?.lat) &&
+            Number.isFinite(label.position?.lng),
+          )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistManualRouteLabels() {
+  window.localStorage.setItem(routeLabelStorageKey(), JSON.stringify(manualRouteLabels));
 }
 
 function attractionGeocodeStorageKey() {
@@ -213,7 +311,7 @@ function initTrailSandboxMap() {
       updateDraftRoute();
       return;
     }
-    addWalkPin(point);
+    if (activePinMode) addWalkPin(point);
   });
 
   renderMapTrails();
@@ -221,7 +319,7 @@ function initTrailSandboxMap() {
   renderDraft();
   renderAttractionDraft();
   renderAttractions();
-  rerouteSavedTrails();
+  rerouteSavedTrailsForDisplay();
 }
 
 function latLngToPoint(latLng) {
@@ -235,6 +333,15 @@ function pointToLatLng(point) {
   return { lat: Number(point.lat), lng: Number(point.lng) };
 }
 
+function normalizePoints(points) {
+  return points
+    .map((point) => ({
+      lat: Number(point.lat),
+      lng: Number(point.lng),
+    }))
+    .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng));
+}
+
 function latLngLikeToPoint(latLng) {
   const lat = typeof latLng.lat === "function" ? latLng.lat() : latLng.lat;
   const lng = typeof latLng.lng === "function" ? latLng.lng() : latLng.lng;
@@ -245,14 +352,23 @@ function latLngLikeToPoint(latLng) {
 }
 
 function normalizeTrail(trail) {
-  const points = Array.isArray(trail.points) ? trail.points : [];
-  const candidateRoutePath = Array.isArray(trail.routePath) ? trail.routePath : [];
-  const routePath = candidateRoutePath.length > points.length ? candidateRoutePath : [];
+  const points = Array.isArray(trail.points) ? normalizePoints(trail.points) : [];
   return {
     ...trail,
     routeLabel: trail.routeLabel || "",
-    routePath,
+    points,
+    routePath: [],
+    showNameLabel: Boolean(trail.showNameLabel),
+    hasSeedOverride: Boolean(trail.hasSeedOverride),
     isSeed: Boolean(trail.isSeed),
+  };
+}
+
+function serializableTrail(trail) {
+  return {
+    ...trail,
+    points: normalizePoints(trail.points || []),
+    routePath: [],
   };
 }
 
@@ -287,6 +403,22 @@ function visibleTrails() {
   return trails;
 }
 
+function trailControlPath(trail) {
+  return trail?.points || [];
+}
+
+function trailDisplayPath(trail) {
+  return trail?.routePath?.length > 1 ? trail.routePath : trailControlPath(trail);
+}
+
+function selectedTrail() {
+  return trails.find((trail) => trail.id === selectedTrailId) || null;
+}
+
+function markTrailEdited(trail) {
+  if (trail?.isSeed) trail.hasSeedOverride = true;
+}
+
 function attractionMatches(place) {
   const text = [
     place.sourceId,
@@ -305,20 +437,51 @@ function visibleAttractions() {
   return attractions.filter(attractionMatches);
 }
 
-function setDetails(trail, shouldFit = true) {
+function setDetails(trail, shouldFit = true, shouldRevealInList = false) {
   selectedTrailId = trail.id;
   detailTitle.textContent = trail.name;
   detailMiles.textContent = formatMiles(trail.miles);
   detailBody.textContent = trail.notes || "No notes added.";
+  detailEditor.hidden = false;
+  detailEditorEmpty.hidden = true;
+  editRouteStatus.textContent = trail.name;
+  detailNameInput.value = trail.name;
+  detailDescriptionInput.value = trail.notes || "";
+  toggleNameLabelButton.textContent = trail.showNameLabel ? "Hide name on map" : "Show name on map";
+  togglePointEditButton.textContent = isEditingSelectedPoints ? "Done editing points" : "Edit route points";
   deleteSelectedButton.disabled = false;
+  deleteSelectedInEditButton.disabled = false;
   updateSelection();
+  if (shouldRevealInList) revealSelectedTrailCard();
   updateWalkStatus();
+  renderSelectedPointEditor();
 
   if (shouldFit && map && trail.points.length > 1) {
     const bounds = new google.maps.LatLngBounds();
-    (trail.routePath?.length ? trail.routePath : trail.points).forEach((point) => bounds.extend(pointToLatLng(point)));
+    trailDisplayPath(trail).forEach((point) => bounds.extend(pointToLatLng(point)));
     map.fitBounds(bounds, 64);
   }
+
+  if (!trail.routePath?.length) {
+    rerouteTrailForDisplay(trail).then((routed) => {
+      if (!routed || selectedTrailId !== trail.id) return;
+      renderMapTrails();
+      renderRouteLabels();
+      updateSelection();
+      renderSelectedPointEditor();
+      if (shouldFit && map) fitPath(trailDisplayPath(trail));
+    });
+  }
+}
+
+function revealSelectedTrailCard() {
+  if (activeAdminTab !== "saved") setAdminTab("saved");
+  window.requestAnimationFrame(() => {
+    const card = Array.from(document.querySelectorAll(".trail-card"))
+      .find((candidate) => candidate.dataset.trailId === selectedTrailId);
+    if (!card) return;
+    card.scrollIntoView({ block: "start", behavior: "smooth" });
+  });
 }
 
 function clearDetails() {
@@ -326,12 +489,30 @@ function clearDetails() {
   detailTitle.textContent = "No trail selected";
   detailMiles.textContent = "";
   detailBody.textContent = "Create or select a trail to see its details.";
+  detailEditor.hidden = true;
+  detailEditorEmpty.hidden = false;
+  editRouteStatus.textContent = "No route selected";
+  detailNameInput.value = "";
+  detailDescriptionInput.value = "";
+  toggleNameLabelButton.textContent = "Show name on map";
+  togglePointEditButton.textContent = "Edit route points";
+  isEditingSelectedPoints = false;
   deleteSelectedButton.disabled = true;
+  deleteSelectedInEditButton.disabled = true;
+  renderSelectedPointEditor();
   updateWalkStatus();
 }
 
 function clearGoogleOverlay(overlay) {
   if (overlay?.setMap) overlay.setMap(null);
+}
+
+function escapeSvgText(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 function markerIcon(color, label) {
@@ -360,11 +541,12 @@ function poiMarkerIcon() {
 
 function routeLabelIcon(label) {
   const width = Math.max(26, label.length * 15 + 12);
+  const text = escapeSvgText(label);
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="24" viewBox="0 0 ${width} 24">
       <rect x="0" y="2" width="${width}" height="20" rx="2" fill="#159bd3"/>
       <path d="M0 12h-8M${width} 12h8" stroke="#159bd3" stroke-width="5" stroke-linecap="round"/>
-      <text x="${width / 2}" y="16" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="800" fill="#fff">${label}</text>
+      <text x="${width / 2}" y="16" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="800" fill="#fff">${text}</text>
     </svg>
   `;
   return {
@@ -393,38 +575,148 @@ function renderMapTrails() {
   if (!map) return;
 
   visibleTrails().forEach((trail) => {
-    const displayPath = trail.routePath?.length ? trail.routePath : trail.points;
+    const displayPath = trailDisplayPath(trail);
     if (!displayPath?.length) return;
 
     const polyline = new google.maps.Polyline({
       path: displayPath.map(pointToLatLng),
       geodesic: false,
       strokeColor: trail.color,
-      strokeOpacity: trail.routePath?.length ? 0.95 : 0.58,
+      strokeOpacity: 0.95,
       strokeWeight: selectedTrailId === trail.id ? 8 : activeMode === "walk" ? 4 : 5,
-      icons: trail.routePath?.length
-        ? []
-        : [{
-            icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 },
-            offset: "0",
-            repeat: "14px",
-          }],
+      icons: [],
       map,
       clickable: true,
     });
-    polyline.addListener("click", () => setDetails(trail));
+    polyline.addListener("click", () => setDetails(trail, true, true));
     trailOverlays.set(trail.id, { polyline });
   });
 }
 
 function routeLabelPosition(trail) {
-  const path = trail.routePath?.length ? trail.routePath : trail.points;
+  const path = trailDisplayPath(trail);
   if (!path?.length) return null;
   return path[Math.floor(path.length / 2)];
 }
 
-function shouldRenderRouteLabel(label) {
-  return /^(?:Battle Road|[A-Z]{1,2})$/.test(String(label || "").trim());
+function normalizedRouteMarkerLabel(label) {
+  const trimmed = String(label || "").trim();
+  if (/^Battle Road$/i.test(trimmed)) return "Battle Road";
+  if (/^[A-Z]{1,2}$/i.test(trimmed)) return trimmed.toUpperCase();
+  return "";
+}
+
+function shouldRenderRouteLabel(trail) {
+  if (trail.showNameLabel) return Boolean(String(trail.name || "").trim());
+  const label = normalizedRouteMarkerLabel(trail.routeLabel);
+  if (!label) return false;
+  const labelOptions = Array.isArray(window.ACROSS_ROUTE_LABEL_OPTIONS) ? window.ACROSS_ROUTE_LABEL_OPTIONS : [];
+  return labelOptions.includes(label);
+}
+
+function distancePointToSegmentMeters(point, segmentStart, segmentEnd) {
+  const metersPerLat = 111320;
+  const latRadians = ((point.lat + segmentStart.lat + segmentEnd.lat) / 3 * Math.PI) / 180;
+  const metersPerLng = metersPerLat * Math.cos(latRadians);
+  const px = point.lng * metersPerLng;
+  const py = point.lat * metersPerLat;
+  const ax = segmentStart.lng * metersPerLng;
+  const ay = segmentStart.lat * metersPerLat;
+  const bx = segmentEnd.lng * metersPerLng;
+  const by = segmentEnd.lat * metersPerLat;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lengthSquared = dx * dx + dy * dy;
+  if (!lengthSquared) return distanceMeters(point, segmentStart);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
+  const closest = {
+    lat: (ay + dy * t) / metersPerLat,
+    lng: (ax + dx * t) / metersPerLng,
+  };
+  return distanceMeters(point, closest);
+}
+
+function distancePointToPathMeters(point, path) {
+  if (!path?.length) return Infinity;
+  if (path.length === 1) return distanceMeters(point, path[0]);
+  return path.slice(1).reduce((best, current, index) => {
+    const meters = distancePointToSegmentMeters(point, path[index], current);
+    return Math.min(best, meters);
+  }, Infinity);
+}
+
+function routeLabelSortValue(label) {
+  if (/^[A-Z]{1,2}$/.test(label)) return `0-${label}`;
+  return `1-${label}`;
+}
+
+function trailMarkerText(trail) {
+  return normalizedRouteMarkerLabel(trail.routeLabel) || String(trail.name || "").trim();
+}
+
+function routeLabelTextAtPoint(point) {
+  const labels = new Map();
+  const trailIds = [];
+  visibleTrails().forEach((trail) => {
+    const label = trailMarkerText(trail);
+    if (!label) return;
+    const distanceToTrail = distancePointToPathMeters(point, trailDisplayPath(trail));
+    if (distanceToTrail > 18) return;
+    labels.set(label, label);
+    trailIds.push(trail.id);
+  });
+
+  const sortedLabels = [...labels.values()].sort((a, b) =>
+    routeLabelSortValue(a).localeCompare(routeLabelSortValue(b)),
+  );
+  const letterLabels = sortedLabels.filter((label) => /^[A-Z]{1,2}$/.test(label));
+  const text = sortedLabels.length === letterLabels.length ? letterLabels.join("") : sortedLabels.join(" ");
+  return { text, trailIds };
+}
+
+function namedRouteLabelAtPoint(point, fallback = "Label") {
+  const { text, trailIds } = routeLabelTextAtPoint(point);
+  return {
+    text: text || fallback,
+    trailIds,
+    matchedRoute: Boolean(text),
+  };
+}
+
+function addRouteLabelAtMapCenter() {
+  if (!map) return;
+  const position = latLngToPoint(map.getCenter());
+  const labelDetails = namedRouteLabelAtPoint(position);
+  manualRouteLabels.push({
+    id: crypto.randomUUID ? crypto.randomUUID() : `route-label-${Date.now()}`,
+    text: labelDetails.text,
+    position,
+    trailIds: labelDetails.trailIds,
+  });
+  persistManualRouteLabels();
+  setRoutingStatus(
+    labelDetails.matchedRoute ? `Added route label ${labelDetails.text}.` : "Added label. Drag it onto a route to name it.",
+    labelDetails.matchedRoute ? "ok" : "muted",
+  );
+  renderRouteLabels();
+}
+
+function updateManualRouteLabelPosition(label, point) {
+  const labelDetails = namedRouteLabelAtPoint(point, label.text || "Label");
+  label.position = point;
+  label.text = labelDetails.text;
+  label.trailIds = labelDetails.trailIds;
+  persistManualRouteLabels();
+  setRoutingStatus(
+    labelDetails.matchedRoute ? `Label now reads ${labelDetails.text}.` : "Label is not sitting on a route.",
+    labelDetails.matchedRoute ? "ok" : "warning",
+  );
+}
+
+function removeManualRouteLabel(labelId) {
+  manualRouteLabels = manualRouteLabels.filter((label) => label.id !== labelId);
+  persistManualRouteLabels();
+  renderRouteLabels();
 }
 
 function renderRouteLabels() {
@@ -432,16 +724,34 @@ function renderRouteLabels() {
   routeLabelMarkers = [];
   if (!map) return;
 
-  trails.filter((trail) => shouldRenderRouteLabel(trail.routeLabel)).forEach((trail) => {
+  visibleTrails().filter(shouldRenderRouteLabel).forEach((trail) => {
+    const label = trail.showNameLabel ? String(trail.name || "").trim() : normalizedRouteMarkerLabel(trail.routeLabel);
     const position = routeLabelPosition(trail);
     if (!position) return;
     const marker = new google.maps.Marker({
       position,
       map,
-      title: `ACROSS route ${trail.routeLabel}`,
-      icon: routeLabelIcon(trail.routeLabel),
+      title: `ACROSS route ${label}`,
+      icon: routeLabelIcon(label),
       zIndex: 20,
     });
+    routeLabelMarkers.push(marker);
+  });
+
+  manualRouteLabels.forEach((label) => {
+    const marker = new google.maps.Marker({
+      position: pointToLatLng(label.position),
+      map,
+      title: `Route label ${label.text}`,
+      icon: routeLabelIcon(label.text),
+      draggable: true,
+      zIndex: 28,
+    });
+    marker.addListener("dragend", (event) => {
+      updateManualRouteLabelPosition(label, latLngToPoint(event.latLng));
+      renderRouteLabels();
+    });
+    marker.addListener("dblclick", () => removeManualRouteLabel(label.id));
     routeLabelMarkers.push(marker);
   });
 }
@@ -665,6 +975,50 @@ async function buildWalkingRoute(points) {
   return { path: routedSegments, failedSegments, statuses };
 }
 
+async function rerouteTrailForDisplay(trail) {
+  const points = trailControlPath(trail);
+  if (!directionsService || points.length < 2) return false;
+  const result = await buildWalkingRoute(points);
+  if (result.failedSegments || result.path.length < 2) {
+    trail.routePath = [];
+    return false;
+  }
+  trail.routePath = result.path;
+  return true;
+}
+
+async function rerouteSavedTrailsForDisplay() {
+  if (!directionsService || !trails.length) return;
+  const runId = (savedTrailRerouteRunId += 1);
+  let routedCount = 0;
+  setRoutingStatus("Aligning traced routes to Google walking paths.", "muted");
+
+  for (const trail of trails) {
+    if (runId !== savedTrailRerouteRunId) return;
+    if (trailDisplayPath(trail).length > 1 && trail.routePath?.length > 1) continue;
+    const routed = await rerouteTrailForDisplay(trail);
+    if (!routed) continue;
+    routedCount += 1;
+    if (routedCount % 12 === 0) {
+      renderMapTrails();
+      renderRouteLabels();
+      updateSelection();
+      renderSelectedPointEditor();
+      setRoutingStatus(`Aligned ${routedCount} traced routes to Google walking paths.`, "ok");
+    }
+  }
+
+  if (runId !== savedTrailRerouteRunId) return;
+  renderMapTrails();
+  renderRouteLabels();
+  updateSelection();
+  renderSelectedPointEditor();
+  setRoutingStatus(
+    routedCount ? `Aligned ${routedCount} traced routes to Google walking paths.` : "",
+    routedCount ? "ok" : "muted",
+  );
+}
+
 function distanceMeters(a, b) {
   const earthRadius = 6371000;
   const lat1 = (a.lat * Math.PI) / 180;
@@ -703,7 +1057,7 @@ async function buildScenicSavedTrailRoute(start, end, directMeters) {
 
   const candidates = trails
     .map((trail) => {
-      const path = trail.routePath || [];
+      const path = trailDisplayPath(trail);
       if (path.length < 2) return null;
       const entryIndex = nearestPathIndex(start, path);
       const exitIndex = nearestPathIndex(end, path);
@@ -748,23 +1102,6 @@ async function buildScenicSavedTrailRoute(start, end, directMeters) {
   return best;
 }
 
-async function rerouteSavedTrails() {
-  if (!trails.length || !directionsService) return;
-
-  let changed = false;
-  for (const trail of trails) {
-    if (!trail.points || trail.points.length < 2) continue;
-    const result = await buildWalkingRoute(trail.points);
-    trail.routePath = result.path.length > 1 ? result.path : [];
-    changed = true;
-  }
-
-  if (changed) {
-    persistTrails();
-    render();
-  }
-}
-
 function renderDraft() {
   draftCount.textContent = `${draftPoints.length} point${draftPoints.length === 1 ? "" : "s"}`;
   clearGoogleOverlay(draftPolyline);
@@ -803,6 +1140,51 @@ function renderDraft() {
       updateDraftRoute();
     });
     draftMarkers.push(marker);
+  });
+}
+
+function renderSelectedPointEditor() {
+  selectedPointMarkers.forEach(clearGoogleOverlay);
+  selectedPointMarkers = [];
+  if (!map || activeMode !== "admin" || !isEditingSelectedPoints) return;
+
+  const trail = selectedTrail();
+  const path = trailControlPath(trail);
+  if (!trail || path.length < 2) return;
+
+  path.forEach((point, index) => {
+    const marker = new google.maps.Marker({
+      position: pointToLatLng(point),
+      map,
+      draggable: true,
+      title: `Move point ${index + 1}`,
+      label: {
+        text: String(index + 1),
+        color: "#fff",
+        fontSize: "10px",
+        fontWeight: "800",
+      },
+      icon: markerIcon("#111827", String(index + 1)),
+      zIndex: 30,
+    });
+    marker.addListener("dragend", (event) => {
+      path[index] = latLngToPoint(event.latLng);
+      trail.routePath = [];
+      markTrailEdited(trail);
+      persistTrails();
+      renderMapTrails();
+      renderRouteLabels();
+      updateSelection();
+      renderSelectedPointEditor();
+      rerouteTrailForDisplay(trail).then((routed) => {
+        if (!routed || selectedTrailId !== trail.id) return;
+        renderMapTrails();
+        renderRouteLabels();
+        updateSelection();
+        renderSelectedPointEditor();
+      });
+    });
+    selectedPointMarkers.push(marker);
   });
 }
 
@@ -868,6 +1250,7 @@ function render() {
   renderMapTrails();
   renderRouteLabels();
   renderDraft();
+  renderSelectedPointEditor();
   renderAttractionList();
   renderAttractions();
   renderAttractionDraft();
@@ -883,9 +1266,11 @@ function setMode(mode) {
   if (mode === "walk") {
     draftPoints = [];
     draftRoutePath = [];
+    isEditingSelectedPoints = false;
     isPlacingAttraction = false;
     placeAttractionPinButton.textContent = "Place pin";
     renderDraft();
+    renderSelectedPointEditor();
     renderAttractionDraft();
     setRoutingStatus("");
     renderWalkPlan();
@@ -906,10 +1291,12 @@ function setAdminTab(tab) {
 }
 
 function setPinMode(mode) {
-  activePinMode = mode;
+  activePinMode = activePinMode === mode ? null : mode;
   pinModeButtons.forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.pinMode === mode);
+    button.classList.toggle("is-active", button.dataset.pinMode === activePinMode);
+    button.setAttribute("aria-pressed", button.dataset.pinMode === activePinMode ? "true" : "false");
   });
+  updateWalkStatus();
 }
 
 function addWalkPin(point) {
@@ -1058,7 +1445,7 @@ function fitPath(path) {
 }
 
 async function saveDraftTrail() {
-  const routeLabel = trailLabel.value;
+  const routeLabel = normalizedRouteMarkerLabel(trailLabel.value) || trailLabel.value.trim();
   const name = trailName.value.trim() || (routeLabel ? `ACROSS ${routeLabel}` : "");
   if (!name) {
     trailName.focus();
@@ -1091,7 +1478,7 @@ async function saveDraftTrail() {
     color: routeLabel === "Battle Road" ? "#c91523" : "#159bd3",
     notes: trailNotes.value.trim(),
     points: draftPoints,
-    routePath: draftRoutePath,
+    routePath: draftRoutePath.length > 1 ? draftRoutePath : [],
     createdAt: new Date().toISOString(),
   };
 
@@ -1175,7 +1562,11 @@ function saveAttraction() {
 }
 
 function exportTrails() {
-  importJson.value = JSON.stringify({ trails, attractions: customAttractions() }, null, 2);
+  importJson.value = JSON.stringify(
+    { trails: trails.map(serializableTrail), routeLabels: manualRouteLabels, attractions: customAttractions() },
+    null,
+    2,
+  );
   importJson.focus();
   importJson.select();
 }
@@ -1184,8 +1575,9 @@ function importTrailData() {
   try {
     const parsed = JSON.parse(importJson.value);
     const importedTrails = Array.isArray(parsed) ? parsed : parsed.trails;
+    const importedRouteLabels = Array.isArray(parsed.routeLabels) ? parsed.routeLabels : null;
     const importedAttractions = Array.isArray(parsed.attractions) ? parsed.attractions : null;
-    if (!Array.isArray(importedTrails) && !importedAttractions) return;
+    if (!Array.isArray(importedTrails) && !importedRouteLabels && !importedAttractions) return;
 
     if (Array.isArray(importedTrails)) {
       const seedTrails = [];
@@ -1198,14 +1590,9 @@ function importTrailData() {
           miles: Number(trail.miles) || 0,
           color: trail.color || "#28745b",
           notes: trail.notes ? String(trail.notes) : "",
-          points: trail.points.map((point) => ({
-            lat: Number(point.lat),
-            lng: Number(point.lng),
-          })),
-          routePath: (trail.routePath || trail.points).map((point) => ({
-            lat: Number(point.lat),
-            lng: Number(point.lng),
-          })),
+          showNameLabel: Boolean(trail.showNameLabel),
+          points: normalizePoints(trail.points),
+          routePath: [],
           createdAt: trail.createdAt || new Date().toISOString(),
         }))
         .filter((trail) =>
@@ -1219,6 +1606,25 @@ function importTrailData() {
       persistTrails();
     }
 
+    if (importedRouteLabels) {
+      manualRouteLabels = importedRouteLabels
+        .map((label) => ({
+          id: label.id || (crypto.randomUUID ? crypto.randomUUID() : `route-label-${Date.now()}`),
+          text: String(label.text || ""),
+          position: label.position ? {
+            lat: Number(label.position.lat),
+            lng: Number(label.position.lng),
+          } : null,
+          trailIds: Array.isArray(label.trailIds) ? label.trailIds.map(String) : [],
+        }))
+        .filter((label) =>
+          label.text &&
+          Number.isFinite(label.position?.lat) &&
+          Number.isFinite(label.position?.lng),
+        );
+      persistManualRouteLabels();
+    }
+
     if (importedAttractions) {
       const custom = importedAttractions
         .map((place) => normalizeAttraction({ ...place, isCustom: true }))
@@ -1229,6 +1635,7 @@ function importTrailData() {
 
     clearDetails();
     render();
+    rerouteSavedTrailsForDisplay();
   } catch {
     detailTitle.textContent = "Import failed";
     detailMiles.textContent = "";
@@ -1237,21 +1644,60 @@ function importTrailData() {
 }
 
 function clearAllTrails() {
+  savedTrailRerouteRunId += 1;
   trails = [];
+  manualRouteLabels = [];
   draftPoints = [];
   draftRoutePath = [];
   attractions = defaultAttractions();
   clearAttractionForm();
   persistTrails();
+  persistManualRouteLabels();
   persistAttractions();
   clearDetails();
   render();
 }
 
+function saveSelectedTrailDetails() {
+  const trail = selectedTrail();
+  if (!trail) return;
+  const name = detailNameInput.value.trim();
+  if (!name) {
+    detailNameInput.focus();
+    return;
+  }
+  trail.name = name;
+  trail.notes = detailDescriptionInput.value.trim();
+  markTrailEdited(trail);
+  persistTrails();
+  render();
+  setDetails(trail, false);
+}
+
+function toggleSelectedTrailNameLabel() {
+  const trail = selectedTrail();
+  if (!trail) return;
+  trail.showNameLabel = !trail.showNameLabel;
+  markTrailEdited(trail);
+  persistTrails();
+  render();
+  setDetails(trail, false);
+}
+
+function toggleSelectedPointEditing() {
+  const trail = selectedTrail();
+  if (!trail) return;
+  isEditingSelectedPoints = !isEditingSelectedPoints;
+  togglePointEditButton.textContent = isEditingSelectedPoints ? "Done editing points" : "Edit route points";
+  renderSelectedPointEditor();
+}
+
 function deleteSelectedTrail() {
   if (!selectedTrailId) return;
+  manualRouteLabels = manualRouteLabels.filter((label) => !label.trailIds?.includes(selectedTrailId));
   trails = trails.filter((trail) => trail.id !== selectedTrailId);
   persistTrails();
+  persistManualRouteLabels();
   clearDetails();
   render();
 }
@@ -1265,7 +1711,9 @@ function resetMap() {
 function updateWalkStatus() {
   if (activeMode !== "walk") return;
   if (!walkPlan.start && !walkPlan.end && !walkPlan.middle.length) {
-    walkStatus.textContent = "Set start and end pins to show a walking path.";
+    walkStatus.textContent = activePinMode
+      ? "Click the map to place a walk pin."
+      : "Choose a pin type to place walk pins, or leave all pin buttons off to use the map normally.";
     planState.textContent = "No route";
     return;
   }
@@ -1302,6 +1750,14 @@ exportJsonButton.addEventListener("click", exportTrails);
 importTrailsButton.addEventListener("click", importTrailData);
 clearAllButton.addEventListener("click", clearAllTrails);
 deleteSelectedButton.addEventListener("click", deleteSelectedTrail);
+deleteSelectedInEditButton.addEventListener("click", deleteSelectedTrail);
+saveDetailNameButton.addEventListener("click", saveSelectedTrailDetails);
+toggleNameLabelButton.addEventListener("click", toggleSelectedTrailNameLabel);
+addRouteLabelButton.addEventListener("click", addRouteLabelAtMapCenter);
+togglePointEditButton.addEventListener("click", toggleSelectedPointEditing);
+detailNameInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") saveSelectedTrailDetails();
+});
 resetMapButton.addEventListener("click", resetMap);
 zoomInButton.addEventListener("click", () => zoomMap(1));
 zoomOutButton.addEventListener("click", () => zoomMap(-1));

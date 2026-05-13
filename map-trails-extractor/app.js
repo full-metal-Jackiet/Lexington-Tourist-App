@@ -587,12 +587,7 @@ function componentToPolyline(component, width) {
   }));
   const endpoints = farthestPairApprox(pixels);
   const sorted = sortPixelsByAxis(pixels, endpoints.a, endpoints.b);
-  const step = Math.max(1, Number(sampleStepInput.value) || 10);
-  const points = [];
-  for (let i = 0; i < sorted.length; i += step) points.push(sorted[i]);
-  if (sorted.length && points[points.length - 1] !== sorted[sorted.length - 1]) {
-    points.push(sorted[sorted.length - 1]);
-  }
+  const points = simplifyExtractedLine(sorted, Number(sampleStepInput.value));
   return { points, pixelCount: component.length };
 }
 
@@ -625,6 +620,93 @@ function sortPixelsByAxis(points, a, b) {
     const t2 = ((p2.x - a.x) * vx + (p2.y - a.y) * vy) / lengthSquared;
     return t1 - t2;
   });
+}
+
+function simplifyExtractedLine(points, maxBendPoints) {
+  if (points.length <= 2) return points;
+  const maxInterior = Math.max(0, Math.min(12, Number.isFinite(maxBendPoints) ? maxBendPoints : 3));
+  const start = points[0];
+  const end = points[points.length - 1];
+  const scores = new Map();
+
+  rdpIndexes(points, 3).forEach((index) => {
+    if (index === 0 || index === points.length - 1) return;
+    scores.set(index, Math.max(scores.get(index) || 0, perpendicularDistance(points[index], start, end)));
+  });
+
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const angle = turnAngle(points[index - 1], points[index], points[index + 1]);
+    const bendScore = Math.max(0, 180 - angle);
+    if (bendScore >= 28) {
+      scores.set(index, Math.max(scores.get(index) || 0, bendScore));
+    }
+  }
+
+  const selected = [];
+  const minSpacing = 8;
+  [...scores.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([index]) => {
+      if (selected.length >= maxInterior) return;
+      if (selected.every((selectedIndex) => squaredDistance(points[selectedIndex], points[index]) >= minSpacing * minSpacing)) {
+        selected.push(index);
+      }
+    });
+  selected.sort((a, b) => a - b);
+
+  return dedupePolylinePoints([start, ...selected.map((index) => points[index]), end], 2);
+}
+
+function rdpIndexes(points, tolerance) {
+  const keep = new Set([0, points.length - 1]);
+  const stack = [[0, points.length - 1]];
+  while (stack.length) {
+    const [start, end] = stack.pop();
+    if (end <= start + 1) continue;
+    let farthestIndex = -1;
+    let farthestDistance = -1;
+    for (let index = start + 1; index < end; index += 1) {
+      const candidateDistance = perpendicularDistance(points[index], points[start], points[end]);
+      if (candidateDistance > farthestDistance) {
+        farthestDistance = candidateDistance;
+        farthestIndex = index;
+      }
+    }
+    if (farthestIndex !== -1 && farthestDistance > tolerance) {
+      keep.add(farthestIndex);
+      stack.push([start, farthestIndex], [farthestIndex, end]);
+    }
+  }
+  return keep;
+}
+
+function perpendicularDistance(point, start, end) {
+  if (start.x === end.x && start.y === end.y) return Math.sqrt(squaredDistance(point, start));
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  return Math.abs(dy * point.x - dx * point.y + end.x * start.y - end.y * start.x) / Math.hypot(dx, dy);
+}
+
+function turnAngle(previous, current, next) {
+  const ax = previous.x - current.x;
+  const ay = previous.y - current.y;
+  const bx = next.x - current.x;
+  const by = next.y - current.y;
+  const lengthA = Math.hypot(ax, ay);
+  const lengthB = Math.hypot(bx, by);
+  if (!lengthA || !lengthB) return 180;
+  const cosine = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (lengthA * lengthB)));
+  return (Math.acos(cosine) * 180) / Math.PI;
+}
+
+function dedupePolylinePoints(points, tolerance) {
+  const result = [];
+  points.forEach((point) => {
+    if (!result.length || squaredDistance(point, result[result.length - 1]) > tolerance * tolerance) {
+      result.push(point);
+    }
+  });
+  return result;
 }
 
 function updateExtractionUi() {
@@ -750,7 +832,7 @@ function buildJson() {
       color,
       notes: `Extracted from ACROSS map image. Source pixels: ${component.pixelCount}. Review before publishing.`,
       points,
-      routePath: points,
+      routePath: [],
       createdAt: new Date().toISOString(),
     };
   }).filter((trail) => trail.points.length >= 2);

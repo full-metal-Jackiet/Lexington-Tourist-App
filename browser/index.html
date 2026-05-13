@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Lexington Trail Sandbox</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=simplified-routes-6" />
   </head>
   <body>
     <main class="app-shell">
@@ -27,7 +27,7 @@
             <button class="admin-tab is-active" type="button" data-admin-tab="saved">Routes</button>
             <button class="admin-tab" type="button" data-admin-tab="trails">Add Trail</button>
             <button class="admin-tab" type="button" data-admin-tab="attractions">Add POI</button>
-            <button class="admin-tab" type="button" data-admin-tab="data">Data</button>
+            <button class="admin-tab" type="button" data-admin-tab="data">Edit</button>
           </nav>
 
           <section class="admin-pane" data-admin-pane="trails" aria-label="Add a trail">
@@ -123,20 +123,42 @@
             </div>
           </section>
 
-          <section class="admin-pane" data-admin-pane="data" aria-label="Trail data tools">
+          <section class="admin-pane" data-admin-pane="data" aria-label="Edit selected route">
             <div class="panel-heading">
-              <h2>Data</h2>
-              <span>Local JSON</span>
+              <h2>Edit Route</h2>
+              <span id="editRouteStatus">No route selected</span>
             </div>
-            <div class="button-row">
-              <button id="exportJson" class="secondary-button" type="button">Export JSON</button>
-              <button id="clearAll" class="danger-button" type="button">Clear all</button>
+            <p id="detailEditorEmpty" class="empty-state">Select a route from Traced Routes or click a trail line on the map.</p>
+            <div id="detailEditor" class="detail-editor" hidden>
+              <label class="field">
+                <span>Route display name</span>
+                <input id="detailNameInput" type="text" />
+              </label>
+              <label class="field">
+                <span>Description</span>
+                <textarea id="detailDescriptionInput" rows="4"></textarea>
+              </label>
+              <div class="button-row">
+                <button id="saveDetailName" class="secondary-button" type="button">Save details</button>
+                <button id="toggleNameLabel" class="secondary-button" type="button">Show name on map</button>
+              </div>
+              <button id="togglePointEdit" class="secondary-button full" type="button">Edit route points</button>
+              <button id="deleteSelectedInEdit" class="danger-button full" type="button" disabled>Delete this route</button>
             </div>
-            <label class="field">
-              <span>Import JSON</span>
-              <textarea id="importJson" rows="6" placeholder="Paste exported trail JSON"></textarea>
-            </label>
-            <button id="importTrails" class="secondary-button full" type="button">Import data</button>
+            <details class="reference-panel">
+              <summary>JSON tools</summary>
+              <div class="data-tools">
+                <div class="button-row">
+                  <button id="exportJson" class="secondary-button" type="button">Export JSON</button>
+                  <button id="clearAll" class="danger-button" type="button">Clear all</button>
+                </div>
+                <label class="field">
+                  <span>Import JSON</span>
+                  <textarea id="importJson" rows="6" placeholder="Paste exported trail JSON"></textarea>
+                </label>
+                <button id="importTrails" class="secondary-button full" type="button">Import data</button>
+              </div>
+            </details>
           </section>
         </section>
 
@@ -186,6 +208,7 @@
             <h2>Lexington Area</h2>
           </div>
           <div class="map-actions" aria-label="Map controls">
+            <button id="addRouteLabel" class="secondary-button map-tool-button" type="button">Add label</button>
             <button id="zoomOut" class="icon-button" type="button" aria-label="Zoom out">-</button>
             <button id="resetMap" class="icon-button wide" type="button">Reset</button>
             <button id="zoomIn" class="icon-button" type="button" aria-label="Zoom in">+</button>
@@ -216,8 +239,8 @@
     </main>
 
     <script src="config.js"></script>
-    <script src="trail-data.js?v=labels-clean-1"></script>
+    <script src="trail-data.js?v=simplified-routes-6"></script>
     <script src="attraction-data.js"></script>
-    <script src="app.js?v=labels-clean-1"></script>
+    <script src="app.js?v=simplified-routes-6"></script>
   </body>
 </html>

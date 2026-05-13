@@ -71,8 +71,8 @@
             <input id="minPixels" type="number" min="20" step="10" value="180" />
           </label>
           <label>
-            Simplify every N points
-            <input id="sampleStep" type="number" min="1" step="1" value="10" />
+            Max bend points per trail
+            <input id="sampleStep" type="number" min="0" max="12" step="1" value="3" />
           </label>
           <div class="button-row">
             <button id="extractLines" class="primary" type="button">Extract</button>
@@ -159,6 +159,6 @@
     </main>
 
     <script src="../browser/config.js"></script>
-    <script src="app.js?v=single-map-7"></script>
+    <script src="app.js?v=single-map-8"></script>
   </body>
 </html>

@@ -455,6 +455,114 @@ def simplify(points, min_spacing=8.0):
     return result
 
 
+def perpendicular_distance(point, start, end):
+    if start == end:
+        return distance(point, start)
+    dx = end[0] - start[0]
+    dy = end[1] - start[1]
+    numerator = abs(dy * point[0] - dx * point[1] + end[0] * start[1] - end[1] * start[0])
+    return numerator / math.hypot(dx, dy)
+
+
+def rdp_indexes(points, tolerance):
+    if len(points) <= 2:
+        return {0, len(points) - 1}
+    keep = {0, len(points) - 1}
+    stack = [(0, len(points) - 1)]
+    while stack:
+        start, end = stack.pop()
+        if end <= start + 1:
+            continue
+        farthest_index = None
+        farthest_distance = -1
+        for index in range(start + 1, end):
+            candidate_distance = perpendicular_distance(points[index], points[start], points[end])
+            if candidate_distance > farthest_distance:
+                farthest_distance = candidate_distance
+                farthest_index = index
+        if farthest_index is not None and farthest_distance > tolerance:
+            keep.add(farthest_index)
+            stack.append((start, farthest_index))
+            stack.append((farthest_index, end))
+    return keep
+
+
+def turn_angle(previous, current, next_point):
+    a = (previous[0] - current[0], previous[1] - current[1])
+    b = (next_point[0] - current[0], next_point[1] - current[1])
+    length_a = math.hypot(*a)
+    length_b = math.hypot(*b)
+    if length_a == 0 or length_b == 0:
+        return 0
+    cosine = max(-1, min(1, (a[0] * b[0] + a[1] * b[1]) / (length_a * length_b)))
+    return math.degrees(math.acos(cosine))
+
+
+def anchored_simplify(points, anchors=None, tolerance=3.0, turn_threshold=28, min_spacing=4.0, max_between_anchors=3):
+    if len(points) <= 2:
+        return points
+    base_anchors = set(anchors or ())
+    base_anchors.update({0, len(points) - 1})
+
+    candidate_scores = defaultdict(float)
+    for index in range(1, len(points) - 1):
+        angle = turn_angle(points[index - 1], points[index], points[index + 1])
+        if angle <= 180 - turn_threshold:
+            candidate_scores[index] = max(candidate_scores[index], 180 - angle)
+
+    keep = set(base_anchors)
+    sorted_anchors = sorted(base_anchors)
+    for start, end in zip(sorted_anchors, sorted_anchors[1:]):
+        if end <= start + 1:
+            continue
+        segment = points[start:end + 1]
+        for offset in rdp_indexes(segment, tolerance):
+            index = start + offset
+            if index in (start, end):
+                continue
+            candidate_scores[index] = max(
+                candidate_scores[index],
+                perpendicular_distance(points[index], points[start], points[end]),
+            )
+
+        candidates = [
+            index for index in range(start + 1, end)
+            if index in candidate_scores and distance(points[start], points[index]) >= min_spacing and distance(points[index], points[end]) >= min_spacing
+        ]
+        selected = sorted(candidates, key=lambda index: candidate_scores[index], reverse=True)[:max_between_anchors]
+        keep.update(selected)
+
+    simplified = []
+    last_kept = None
+    for index in sorted(keep):
+        if last_kept is None or index in base_anchors or distance(points[last_kept], points[index]) >= min_spacing:
+            simplified.append(points[index])
+            last_kept = index
+    if simplified[-1] != points[-1]:
+        simplified.append(points[-1])
+    return dedupe_points(simplified, 0.15)
+
+
+def endpoint_anchor_indexes(lines, endpoint_tolerance=5.0):
+    endpoints = []
+    for line_index, line in enumerate(lines):
+        if not line:
+            continue
+        endpoints.append((line_index, line[0]))
+        endpoints.append((line_index, line[-1]))
+
+    anchors_by_line = defaultdict(set)
+    for line_index, line in enumerate(lines):
+        anchors_by_line[line_index].update({0, len(line) - 1})
+        for endpoint_line_index, endpoint in endpoints:
+            if endpoint_line_index == line_index:
+                continue
+            nearest = min(range(len(line)), key=lambda index: distance(line[index], endpoint))
+            if distance(line[nearest], endpoint) <= endpoint_tolerance:
+                anchors_by_line[line_index].add(nearest)
+    return anchors_by_line
+
+
 def meters_between(a, b):
     radius = 6371000
     lat1, lat2 = math.radians(a["lat"]), math.radians(b["lat"])
@@ -498,8 +606,10 @@ def main():
         if route_label not in EXPORTED_ROUTE_LABELS:
             continue
         merged = sorted(merge_polylines(lines), key=path_length, reverse=True)
-        for index, page_points in enumerate(merged, start=1):
-            page_points = simplify(page_points)
+        spaced = [simplify(page_points, min_spacing=8.0) for page_points in merged]
+        anchors_by_line = endpoint_anchor_indexes(spaced)
+        for index, page_points in enumerate(spaced, start=1):
+            page_points = anchored_simplify(page_points, anchors_by_line.get(index - 1), tolerance=3.25)
             latlngs = [inverse_mercator(*apply_homography(page_to_world, point)) for point in page_points]
             latlngs = [
                 point for point in latlngs
@@ -525,7 +635,7 @@ def main():
                     "do not encode which blue segment belongs to each lettered route."
                 ),
                 "points": latlngs,
-                "routePath": latlngs,
+                "routePath": [],
                 "isSeed": True,
                 "createdAt": "2026-05-12T00:00:00.000Z",
             })
@@ -554,6 +664,8 @@ def main():
         "const SANDBOX_MAP = {\n"
         '  storageKey: "lexington-trail-sandbox-google-v2",\n'
         '  resetCustomTrailsOnceKey: "lexington-custom-trails-cleared-verified-tracing-v1",\n'
+        '  resetSeedOverridesOnceKey: "lexington-seed-overrides-cleared-simplified-v2",\n'
+        '  seedGeometryVersion: "simplified-routes-v2",\n'
         "  center: {\n"
         "    lat: 42.4473,\n"
         "    lng: -71.2245,\n"
